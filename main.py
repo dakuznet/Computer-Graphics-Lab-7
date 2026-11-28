@@ -11,6 +11,7 @@ import projection as prj
 import rotations
 import obj_io
 import revolution
+import surface
 
 
 class App:
@@ -113,6 +114,7 @@ class App:
 
         self.rotation_panel = rotations.RotationPanel(self, left)
         self.revolution_panel = revolution.RevolutionPanel(self, left)
+        self.surface_panel = surface.SurfacePanel(self, left)
 
         # ── Журнал ──
         section("Журнал")
