@@ -9,7 +9,8 @@ import matrices3d as m3d
 import polyhedra as ph
 import projection as prj
 import rotations
-import obj_io 
+import obj_io
+import revolution
 
 
 class App:
@@ -29,9 +30,37 @@ class App:
 
     # ──────────────────────────── UI ────────────────────────────
     def _build_ui(self):
-        left = tk.Frame(self.root, width=310, bg="#f4f4f4")
-        left.pack(side=tk.LEFT, fill=tk.Y)
-        left.pack_propagate(False)
+        # Левая панель с прокруткой: кнопки всех пунктов не влезают по высоте
+        holder = tk.Frame(self.root, bg="#f4f4f4")
+        holder.pack(side=tk.LEFT, fill=tk.Y)
+        side = tk.Canvas(holder, width=310, bg="#f4f4f4", highlightthickness=0)
+        scroll = tk.Scrollbar(holder, orient="vertical", command=side.yview)
+        side.configure(yscrollcommand=scroll.set)
+        scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        side.pack(side=tk.LEFT, fill=tk.Y)
+
+        left = tk.Frame(side, bg="#f4f4f4")
+        side.create_window((0, 0), window=left, anchor="nw", width=310)
+        left.bind("<Configure>",
+                  lambda e: side.configure(scrollregion=side.bbox("all")))
+
+        def _wheel(e):
+            if e.num == 4 or e.delta > 0:
+                side.yview_scroll(-1, "units")
+            elif e.num == 5 or e.delta < 0:
+                side.yview_scroll(1, "units")
+
+        def _bind_wheel(_e):
+            side.bind_all("<MouseWheel>", _wheel)      # Windows / macOS
+            side.bind_all("<Button-4>", _wheel)        # Linux
+            side.bind_all("<Button-5>", _wheel)
+
+        def _unbind_wheel(_e):
+            for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+                side.unbind_all(ev)
+
+        holder.bind("<Enter>", _bind_wheel)
+        holder.bind("<Leave>", _unbind_wheel)
 
         def section(title):
             tk.Label(left, text=title, font=("Arial", 11, "bold"),
@@ -41,7 +70,7 @@ class App:
             tk.Button(left, text=text, command=cmd, width=32).pack(padx=8, pady=2)
 
         # ── Пункт 1: выбор многогранника ──
-        section("Пункт 1 · Многогранник")
+        section("Лаб. 6–7 · Пункт 1 — Модель")
         self.combo = ttk.Combobox(left, values=list(ph.REGISTRY),
                                   state="readonly", width=30)
         self.combo.set("Гексаэдр (куб)")
@@ -53,7 +82,7 @@ class App:
         btn("Сохранить OBJ…", self._save_obj)
 
         # ── Пункт 2: аффинные преобразования матрицами ──
-        section("Dev 1 · Пункт 2 — Преобразования")
+        section("Лаб. 6 · Пункт 2 — Преобразования")
         btn("Смещение (dx, dy, dz)", self._tr_translate)
         btn("Поворот вокруг оси (угол)", self._tr_rotate)
         btn("Масштаб (sx, sy, sz)", self._tr_scale)
@@ -67,7 +96,7 @@ class App:
                            ).pack(fill=tk.X, padx=14)
 
         # ── Пункт 3: Отражения ──
-        section("Dev 2 · Пункт 3 — Отражения")
+        section("Лаб. 6 · Пункт 3 — Отражения")
         btn("Отражение отн. XY (Z -> -Z)",
             lambda: self._apply_matrix(m3d.Matrix4.reflection_xy(),
                                        "п.3: отражение отн. XY"))
@@ -79,10 +108,11 @@ class App:
                                        "п.3: отражение отн. YZ"))
 
         # ── Пункт 4: Масштабирование относительно центра ──
-        section("Dev 2 · Пункт 4 — Масштаб отн. центра")
+        section("Лаб. 6 · Пункт 4 — Масштаб отн. центра")
         btn("Масштаб отн. центра (sx, sy, sz)", self._tr_scale_center)
 
         self.rotation_panel = rotations.RotationPanel(self, left)
+        self.revolution_panel = revolution.RevolutionPanel(self, left)
 
         # ── Журнал ──
         section("Журнал")
